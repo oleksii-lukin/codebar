@@ -8,7 +8,8 @@ colors:
   meets: "#1f6b3a"
   alert: "#a3271c"
   field-line: "#8a8466"
-  ink-hover: "#38425a"
+  accent: "#1d2433"
+  accent-hover: "#38425a"
   rule: "#e8dfb8"
   paper: "#ffffff"
   highlight: "#fffae3"
@@ -25,7 +26,7 @@ rounded:
   sheet: "14px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.accent}"
     textColor: "{colors.paper}"
     rounded: "{rounded.control}"
     padding: "14px 29px"
@@ -39,6 +40,13 @@ A soft magazine take on a comparative test report: pale butter page, white round
 
 `sheet` is the page, `banner` the header and footer, `ink` text and actions. `meets` (green) marks a match, `alert`
 (red) marks a gap, a red flag or a form error. Missing data stays neutral.
+
+## Dark theme
+
+Every token is a `light-dark()` pair in `globals.css`; the values above are the light ones. Dark surfaces are warm and
+quiet. Yellow only reads as yellow when it is light, so in dark mode it moves from surfaces to the foreground:
+`heading` and `accent` (actions, active tab and language, focus) are butter there and ink in light mode. The system setting applies until the visitor uses the toggle in the header. Code blocks use `code` and
+`code-ink` so they stay dark in both themes.
 
 ## Typography
 

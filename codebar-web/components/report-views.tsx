@@ -27,7 +27,7 @@ export function ReportViews({ locale, report, path, isTechView, level }: Props) 
       <nav aria-label={tabs.label} className="mb-8 inline-flex gap-1 rounded-xl bg-paper p-1.5 font-semibold">
         {views.map((view) => (
           <Link key={view.href} href={view.href} scroll={false} aria-current={view.isActive ? 'page' : undefined}
-            className={`whitespace-nowrap rounded-lg px-3 py-2.5 md:px-5 ${view.isActive ? 'bg-ink text-paper' : 'hover:bg-highlight'}`}>
+            className={`whitespace-nowrap rounded-lg px-3 py-2.5 md:px-5 ${view.isActive ? 'bg-accent text-accent-ink' : 'hover:bg-highlight'}`}>
             {view.label}
           </Link>
         ))}

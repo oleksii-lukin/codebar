@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Masthead } from '@/components/masthead';
 import { DICTIONARIES } from '@/lib/i18n';
 import { isLocale, LOCALES } from '@/lib/locales';
+import { THEME_STORAGE_KEY } from '@/lib/theme';
 import '../globals.css';
 
 const headline = Sofia_Sans_Semi_Condensed({ subsets: ['latin', 'cyrillic'], weight: '800', variable: '--font-headline' });
@@ -13,6 +14,8 @@ interface Props {
   params: Promise<{ locale: string }>;
   children: React.ReactNode;
 }
+
+const RESTORE_THEME = `try{const t=localStorage.getItem('${THEME_STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}`;
 
 export const dynamicParams = false;
 
@@ -30,7 +33,11 @@ export default async function LocaleLayout({ params, children }: Props) {
   if (!isLocale(locale)) notFound();
   const dictionary = DICTIONARIES[locale];
   return (
-    <html lang={locale} className={`${headline.variable} ${body.variable}`}>
+    // The script below sets data-theme before React hydrates.
+    <html lang={locale} className={`${headline.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: RESTORE_THEME }} />
+      </head>
       <body className="flex min-h-screen flex-col font-sans text-lg">
         <Masthead locale={locale} dictionary={dictionary} />
         <main id="content" className="flex-1">{children}</main>

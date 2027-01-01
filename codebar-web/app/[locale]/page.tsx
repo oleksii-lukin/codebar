@@ -51,7 +51,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
           <ol className="mt-10 border-t border-rule">
             {steps.items.map(([title, text], index) => (
               <li key={title} className="grid gap-x-8 gap-y-2 border-b border-rule py-7 md:grid-cols-[5rem_1fr_1.4fr]">
-                <span aria-hidden className="headline text-5xl">{index + 1}</span>
+                <span aria-hidden className="headline text-5xl text-heading">{index + 1}</span>
                 <h3 className="text-2xl font-bold text-balance">{title}</h3>
                 <p className="max-w-[65ch]">{text}</p>
               </li>
@@ -96,7 +96,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
             </tbody>
           </table>
           <h2 className={`${HEADING} mt-20`}>{install.title}</h2>
-          <pre tabIndex={0} className="mt-8 whitespace-pre-wrap break-words rounded-[14px] bg-ink p-6 text-base text-paper"><code>{INSTALL_COMMAND}</code></pre>
+          <pre tabIndex={0} className="mt-8 whitespace-pre-wrap break-words rounded-[14px] bg-code p-6 text-base text-code-ink"><code>{INSTALL_COMMAND}</code></pre>
           <p className="mt-3">{install.note}</p>
         </div>
       </section>

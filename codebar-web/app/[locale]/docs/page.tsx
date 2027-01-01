@@ -2,7 +2,7 @@ import type { Locale } from '@codebar/skill/core/types';
 import schema from '@codebar/skill/schemas/baseline.schema.json';
 import { DICTIONARIES, INSTALL_COMMAND } from '@/lib/i18n';
 
-const CODE = 'mt-4 overflow-x-auto whitespace-pre-wrap break-words rounded-[14px] bg-ink p-6 text-base text-paper';
+const CODE = 'mt-4 overflow-x-auto whitespace-pre-wrap break-words rounded-[14px] bg-code p-6 text-base text-code-ink';
 const COMMANDS = [
   'codebar baseline --repo <path>',
   'codebar check --repo <path>',

@@ -89,7 +89,7 @@ export function WorkspaceBoard({ locale }: { locale: Locale }) {
           <label key={id} className="flex items-center gap-2">
             <input
               type="checkbox"
-              className="size-5 accent-ink"
+              className="size-5 accent-accent"
               checked={active.includes(id)}
               onChange={() => setActive(active.includes(id) ? active.filter((other) => other !== id) : [...active, id])}
             />

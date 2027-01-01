@@ -1,7 +1,7 @@
 import type { Locale } from '@codebar/skill/core/types';
 
 const en = {
-  nav: { sandbox: 'Try it', docs: 'Docs', workspace: 'Workspace', language: 'Language', skip: 'Skip to content' },
+  nav: { sandbox: 'Try it', docs: 'Docs', workspace: 'Workspace', language: 'Language', theme: 'Switch light or dark theme', skip: 'Skip to content' },
   meta: { title: 'CodeBar — candidates tested against your own code', description: 'Your repository sets the criteria. Candidates’ public code and live sites get measured against it.' },
   hero: { title: 'Tested against your own code', lede: 'Your repository sets the criteria. A candidate’s public code and live site get measured against them.' },
   form: {
@@ -84,7 +84,7 @@ const en = {
 export type Dictionary = typeof en;
 
 const ru: Dictionary = {
-  nav: { sandbox: 'Проверить', docs: 'Документация', workspace: 'Кабинет', language: 'Язык', skip: 'К содержимому' },
+  nav: { sandbox: 'Проверить', docs: 'Документация', workspace: 'Кабинет', language: 'Язык', theme: 'Переключить светлую или тёмную тему', skip: 'К содержимому' },
   meta: { title: 'CodeBar — кандидаты, проверенные по вашему коду', description: 'Критерии задаёт ваш репозиторий. Публичный код и живые сайты кандидатов измеряются по ним.' },
   hero: { title: 'Проверено по вашему коду', lede: 'Критерии задаёт ваш репозиторий. Публичный код и живой сайт кандидата измеряются по ним.' },
   form: {
@@ -165,7 +165,7 @@ const ru: Dictionary = {
 };
 
 const uk: Dictionary = {
-  nav: { sandbox: 'Перевірити', docs: 'Документація', workspace: 'Кабінет', language: 'Мова', skip: 'До вмісту' },
+  nav: { sandbox: 'Перевірити', docs: 'Документація', workspace: 'Кабінет', language: 'Мова', theme: 'Перемкнути світлу або темну тему', skip: 'До вмісту' },
   meta: { title: 'CodeBar — кандидати, перевірені за вашим кодом', description: 'Критерії задає ваш репозиторій. Публічний код і живі сайти кандидатів вимірюються за ними.' },
   hero: { title: 'Перевірено за вашим кодом', lede: 'Критерії задає ваш репозиторій. Публічний код і живий сайт кандидата вимірюються за ними.' },
   form: {
