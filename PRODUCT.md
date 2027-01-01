@@ -33,10 +33,11 @@ docs, a public sandbox, shareable reports and a small team workspace.
 
 ## Capabilities and Constraints
 
-- POC. Zero infrastructure budget: PageSpeed Insights and GitHub REST APIs, no headless browser on the web side.
+- A pet project exploring an idea; no monetization is planned. POC. Zero infrastructure budget: PageSpeed Insights and GitHub REST APIs, no headless browser on the web side.
 - Candidate code is never executed or installed.
+- The web app takes GitHub links or a PDF resume; the resume file is read for links and the name and not stored.
 - Sites and skill texts: English primary, Russian and Ukrainian supported (confirmed).
-- Undecided: final product name and domain (`codebar` is used by codebar.io, a UK coding non-profit), pricing, hosting.
+- Undecided: final product name and domain (`codebar` is used by codebar.io, a UK coding non-profit), hosting. License: MIT.
 
 ## Evidence on Hand
 

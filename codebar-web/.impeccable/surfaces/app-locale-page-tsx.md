@@ -9,18 +9,16 @@ related_targets: []
 
 Scope: landing with sandbox, docs, shareable report, team workspace. Mode: persuade (landing); operate for report/workspace.
 Audience: tech leads and recruiters, equal weight. Job: understand the mechanism and audit one public profile.
-Proof: a live sandbox and a clearly labeled synthetic comparison table. No invented customers, prices or benchmarks.
+Proof: an example report and comparison table, clearly labeled synthetic, then a live sandbox. No invented customers, prices or benchmarks.
 
 ## Direction contract
 
-THESIS: A consumer test report for engineering evidence. Criteria come from your repository, results sit side by side in one honest table. Refuses the dark developer-tool terminal page.
+THESIS: A consumer test report for engineering evidence, soft enough for recruiters. Criteria come from your repository, results sit side by side. Refuses the dark developer-tool terminal page.
 
-OWN-WORLD: Saturated test-magazine yellow fields, black masthead bar, signal red for the action and stamps, white result tables with 2px black rules, rating dots, Sofia Sans Extra Condensed uppercase headlines over Golos Text.
+OWN-WORLD: Pale butter page and banner, white rounded result sheets, calm ink, green for a match and red for a gap, sentence-case Sofia Sans Semi Condensed over Golos Text. Dark theme: warm dark surfaces with butter headings and actions.
 
-STORY: "Tested against your own code" → sees three candidates compared → audits a GitHub profile → learns how the bar is extracted, what stays private, how recruiters and leads each use it.
+STORY: "Tested against your own code" → reads an example report as a recruiter or a tech lead → compares candidates → tries their own data → learns how it works and what stays private.
 
-FIRST VIEWPORT: Black masthead with navigation and EN/RU/UK. Full-width yellow, huge two-line headline, one-line explanation, sandbox input with red Audit button, synthetic comparison table starting above the fold.
+FIRST VIEWPORT: Banner with navigation, EN/RU/UK and theme toggle; headline, one-line explanation, link to the form, the example report with its two tabs.
 
-FORM: Comparative test report; pick card from the decision page, grounded candidate 1. seed:1c6b4e3cce497e28
-
-FINISH: "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"
+History: the first build (seed:1c6b4e3cce497e28) used saturated yellow, black rules and uppercase headlines; the owner found it too harsh for HR.

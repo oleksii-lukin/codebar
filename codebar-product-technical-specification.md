@@ -2,6 +2,10 @@
 
 > **One-line pitch:** Evidence-based candidate screening & engineering calibration. CodeBar extracts your team's real coding standards directly from your codebase (Zero-Config) and audits candidates' public GitHub repositories and live deployments against your actual bar—replacing AI-generated resume noise with verifiable proof of work.
 
+> **Status:** a pet project exploring an idea, with no monetization plans. This document describes the concept; what the
+> proof of concept actually does is marked **Built**, and the rest **Not built**. The code is the source of truth for
+> data formats.
+
 ---
 
 ## 1. Strategic Architecture & Zero-Budget Philosophy
@@ -10,12 +14,12 @@ To operate with **\$0 infrastructure overhead** while guaranteeing **maximum B2B
 
 1. **Mode A: Business-Side Agent Skill & Local CLI (`@codebar/skill` / `SKILL.md`)**
    * **Execution:** Runs 100% locally inside the company's repository via AI coding agents (Claude Code, Cursor, OpenCode, Gemini CLI) or local Node.js CLI.
-   * **Cost & Privacy:** Uses the company's existing LLM tokens and local machine. **Private company source code never leaves the developer's machine.**
+   * **Cost & Privacy:** Uses the company's existing LLM tokens and local machine. **Private company source code is never sent to CodeBar.** With an AI agent, the agent's model provider does see it.
    * **Output:** Generates an anonymized `baseline.json` (team's Engineering DNA) and runs local candidate audits producing Markdown/JSON reports.
 2. **Mode B: CodeBar Web Platform (`codebar.dev`)**
-   * **Execution:** Lightweight, serverless web app (Next.js on Vercel/Cloudflare free tiers) serving three roles:
+   * **Execution:** Lightweight, serverless web app (Next.js; free tiers, Vercel Hobby only for non-commercial use) serving three roles:
      1. **Landing & Docs:** Distribution hub and one-command installer for the Agent Skill.
-     2. **Interactive Sandbox:** Public demo allowing anyone to paste a GitHub repo + Live URL to generate a sample Proof Card.
+     2. **Interactive Sandbox:** Public demo: paste a GitHub link or attach a resume and get a report.
      3. **Recruiter / Team Workspace:** Non-technical UI where HR uploads resumes + the Tech Lead's anonymized `baseline.json` to filter candidates and share visual reports.
 
 ---
@@ -72,66 +76,22 @@ Generated automatically by scanning the company's repo. Must **strip all proprie
 
 ### 2.2. `codebar.report.json` (Candidate Audit Result)
 
-```json
-{
-  "candidate": {
-    "name": "Alex Kovalenko",
-    "sourceFile": "alex_kovalenko_cv.pdf",
-    "extractedLinks": {
-      "github": "https://github.com/alexdev",
-      "portfolio": "https://alexdev.io",
-      "deployments": ["https://pulse-board.vercel.app"]
-    }
-  },
-  "verdict": {
-    "status": "STRONG_HIRE", // STRONG_HIRE | MEETS_BAR | BELOW_BAR | INSUFFICIENT_EVIDENCE
-    "overallScore": 86,
-    "barDelta": "+8% above team baseline",
-    "summary": "Real production Next.js + TS project matches team architecture. Zero 'any' abuse, clean custom hooks, Lighthouse 94."
-  },
-  "codeAudit": {
-    "analyzedRepos": [
-      {
-        "name": "pulse-board",
-        "url": "https://github.com/alexdev/pulse-board",
-        "isTutorialClone": false,
-        "lastCommitDaysAgo": 6,
-        "metrics": {
-          "tsStrictnessMatch": true,
-          "anyCount": 1,
-          "hasTests": true,
-          "architectureAlignment": "High — mirrors FSD/modular hook separation"
-        },
-        "proofSnippets": [
-          {
-            "file": "src/hooks/useRealtimeSync.ts",
-            "note": "Clean WebSocket reconnection + Zod payload validation matching our team standard."
-          }
-        ],
-        "redFlags": []
-      }
-    ]
-  },
-  "liveAudit": [
-    {
-      "url": "https://pulse-board.vercel.app",
-      "httpStatus": 200,
-      "lighthouse": {
-        "performance": 94,
-        "accessibility": 92,
-        "bestPractices": 96,
-        "seo": 91
-      },
-      "consoleErrors": 0,
-      "visualAssessment": "Clean, non-template UI; mobile viewport renders without overflow."
-    }
-  ],
-  "interviewQuestions": [
-    "In `useRealtimeSync.ts`, how would you handle message ordering if two patches arrive within the same millisecond?",
-    "Your Lighthouse performance is 94, but bundle size on the dashboard route is 210KB—what would you code-split first?"
-  ]
-}
-```
+The format is defined by `codebar-skill/schemas/report.schema.json`; `baseline.json` by `baseline.schema.json`.
+
+| Field | Holds |
+|---|---|
+| `candidate` | Name and the links found: GitHub profile, particular repositories, portfolio, deployments |
+| `verdict` | `STRONG_HIRE`, `MEETS_BAR`, `BELOW_BAR` or `INSUFFICIENT_EVIDENCE`; score, distance from the passing score, summary |
+| `checks` | One row per criterion: pass, fail or not observed, with the measured and required values |
+| `redFlags` | Text aimed at an AI reviewer, committed secrets |
+| `codeAudit` | Every repository examined, with its measurements, and the agent's proof snippets |
+| `liveAudit` | Every site examined, where its address was found, and its measurements |
+| `interviewQuestions` | Questions drafted from the evidence, or written by the agent |
+
+**Scoring.** Code 70%, live sites 30%, passing score 70. A criterion measured over several repositories or sites
+passes when more than half of the weight passes (repositories by source lines, sites equally). A site answering with
+an HTTP error counts only for HTTP status. Without enough public code there is no score. `STRONG_HIRE` requires the
+agent's semantic review.
 
 ---
 
@@ -151,6 +111,7 @@ codebar-skill/
 │   ├── fetch-artifacts.ts    # GitHub API / git shallow-clone & live URL discovery
 │   ├── run-live-audit.ts     # Headless Playwright + Lighthouse runner
 │   └── render-report.ts      # Generates Markdown leaderboard & JSON reports
+├── core/                     # Scoring, link and site discovery, resume reading: shared with the web app
 └── schemas/
     ├── baseline.schema.json
     └── report.schema.json
@@ -167,14 +128,14 @@ When a user invokes `/codebar` or asks the agent to *"screen these candidates ag
      * Sample 5–10 recent non-trivial source files and `git log -n 20 --stat` to infer real coding style.
    * Synthesize `./.codebar/baseline.json` and `./.codebar/RUBRIC.md`. **Never include secrets or proprietary domain logic.**
 2. **Step 2 — Artifact Discovery & Anti-Noise Filtering:**
-   * Parse candidate PDFs/CSVs/URLs provided by the user.
+   * Parse candidate PDFs, Markdown, text files or URLs provided by the user. CSV: **Not built**.
    * Extract GitHub profile, personal website, and deployed app links.
    * Query GitHub API (using local `gh auth token` if available to avoid rate limits).
-   * **Filter out:** forked repos without original commits, empty repos, and tutorial clones (`todo-app`, `weather-app`, unmodified `create-next-app`). Select top 1–2 substantive, recent repositories.
+   * **Filter out:** forked repos without original commits, empty repos, and tutorial clones (`todo-app`, `weather-app`, unmodified `create-next-app`). Select up to 3 repositories: linked ones first, then the best original ones of the profile.
 3. **Step 3 — Dual Audit (Code + Live Production):**
    * **Static & Semantic Code Review:** Shallow-clone (`--depth 1`) selected candidate repos into `/tmp/codebar-audit/`. Evaluate code structure, type safety, error handling, and tests directly against `baseline.json`.
-   * **Company Pipeline Hook (Optional):** If the company repo has local review scripts or custom agent rules, apply those exact checks to the candidate's code.
-   * **Live Deployment Audit:** For every live URL found in the resume or repo README/homepage, run Playwright + Lighthouse CLI to capture Performance, Accessibility, SEO, HTTP health, runtime console errors, and desktop/mobile screenshots.
+   * **Company Pipeline Hook (Optional):** company agent rules may guide the agent's reading; company scripts are never executed against candidate code.
+   * **Live Deployment Audit:** Up to 3 sites, found in the resume, repository website fields, the GitHub profile and READMEs (hosting domains only), each recorded with its origin. Run Playwright + Lighthouse CLI to capture Performance, Accessibility, SEO, HTTP health, runtime console errors, and desktop/mobile screenshots.
 4. **Step 4 — Bar-Raiser Comparison & Output:**
    * Compute `barDelta` (is candidate's real code $\ge$ company's baseline?).
    * Output `./.codebar/results/LEADERBOARD.md` (ranked comparison table) and individual `./.codebar/results/<candidate>.md` reports with code citations and tailored interview questions.
@@ -192,67 +153,63 @@ The web application acts as the marketing storefront, interactive demo, and recr
 
 ### 4.1. Tech Stack (Free-Tier Friendly)
 
-* **Framework:** Next.js 15 (App Router) + TypeScript
-* **Styling:** Tailwind CSS + shadcn/ui (clean developer-centric aesthetic: monospace accents, crisp borders, dark/light mode)
-* **Database & Auth:** Supabase or Neon Postgres (Free tier) + Auth.js / GitHub OAuth
-* **Background Jobs (for Live Audits):** Trigger.dev / Inngest or lightweight Docker worker running Playwright + Lighthouse
-* **AI Layer:** BYOK (Bring Your Own Key — OpenAI / Anthropic / Gemini) or free-tier Flash models for fast triage
+* **Built:** Next.js 15 (App Router) + TypeScript, Tailwind CSS, reports stored on the server's disk, live sites
+  measured through PageSpeed Insights. English, Russian and Ukrainian; light and dark themes (system setting plus a
+  toggle).
+* **Look:** a soft take on a consumer test report; tokens and rules are in `DESIGN.md`.
+* **Not built:** shadcn/ui, database and auth, background jobs, a web AI layer (no agent runs on the website).
 
 ### 4.2. Sitemap & Key Pages
 
-#### 1. `/` — Landing Page & Interactive Sandbox
+#### 1. `/` — Landing Page & Interactive Sandbox **(Built)**
 
-* **Hero Section:**
-  * Headline: *"Stop screening AI-generated resumes. Audit real code against your team's bar."*
-  * Subheadline: *"CodeBar extracts your engineering standards in 10 seconds and verifies candidates' GitHub repos and live deployments automatically."*
-  * Primary CTA: Copy-paste install command (`npx skills add codebar/skill` or `npx codebar init`) + **"Try Live Sandbox"** button.
-* **Interactive Sandbox Widget (Above the Fold / Instant Value):**
-  * Inputs: `Candidate GitHub URL` + `Live Project URL (optional)` + `Target Bar Preset` (*Strict TypeScript Fullstack*, *High-Performance Frontend*, *Indie Product Builder*, or upload custom `baseline.json`).
-  * Output: Generates a live, shareable **Candidate Evidence Card** in \~20 seconds with real Lighthouse gauges, repo health checks, and verdict.
-* **How It Works (3-Step Visual):**
-  1. *Extract DNA:* Run local agent skill in your repo $\rightarrow$ get `baseline.json`.
-  2. *Drop Resumes:* Upload 100 PDFs or Djinni/LinkedIn links.
-  3. *Review the Top 5:* Only interview engineers whose actual shipped work meets your bar.
+In this order:
+1. Headline and a link to the form.
+2. An example report about an invented candidate, with the two report views.
+3. A comparison table of invented candidates.
+4. The form: GitHub links **or** a PDF resume, optional extra site addresses, a criteria preset.
+5. How it works, the two audiences, what the test cannot tell, what leaves your machine, install command.
 
-#### 2. `/docs` — Agent Skill & CLI Documentation
+**Not built:** uploading a custom `baseline.json` on this page (the workspace accepts it), Lighthouse gauges,
+`npx skills add` / `npx codebar init` (the package is not published).
 
-* Setup guides for **Claude Code**, **Cursor**, **OpenCode**, and **GitHub Actions**.
-* Schema reference for `codebar.baseline.json` and privacy guarantees.
+#### 2. `/docs` — Agent Skill & CLI Documentation **(Built, except GitHub Actions)**
 
-#### 3. `/workspace` — Recruiter & Team Dashboard
+* Setup for Claude Code and other agents, commands, the baseline schema.
 
-* **Baseline Manager:** Upload `codebar.baseline.json` generated by the Tech Lead (or connect a public/read-only GitHub repo to auto-generate one).
-* **Batch Audit Dropzone:** Drag-and-drop multiple PDF resumes or paste a list of URLs.
-* **Candidate Leaderboard Table:**
-  * Columns: `Candidate`, `Verdict Badge`, `Bar Delta`, `Best Repo (Stars/Activity)`, `Live Lighthouse (Perf/SEO)`, `Red Flags`.
-  * Filters: *Hide Tutorial Clones*, *Live Demo Working*, *Meets/Exceeds Bar Only*.
+#### 3. `/workspace` — Recruiter & Team Dashboard **(Built in part)**
 
-#### 4. `/report/[id]` — Shareable Candidate Evidence Card
+* **Built:** `baseline.json` upload or a preset; several PDF resumes and GitHub links, up to 5 candidates a run,
+  audited one after another; a ranked table with filters.
+* **Not built:** generating a baseline from a connected repository, saved teams and history.
 
-* Public/unlisted URL that a recruiter sends to a Hiring Manager or CTO (or a candidate attaches to their CV as a **"Verified by CodeBar"** badge).
-* Displays:
-  * Overall Verdict & Bar Comparison Radar/Bars.
-  * Live Deployment Preview (Desktop/Mobile screenshot + Lighthouse scores + SEO/SSL status).
-  * Code Proof Snippets (highlighted lines from candidate's repo explaining *why* it matches or fails the standard).
-  * Auto-generated **Technical Interview Questions** tailored to their specific codebase.
+#### 4. `/report/[id]` — Shareable Candidate Evidence Card **(Built in part)**
+
+* Unlisted link, kept out of search results. Two views with their own addresses:
+  * **For recruiters (default):** the conclusion in plain words, what was examined, what is confirmed, what to ask,
+    what could not be checked.
+  * **For tech leads:** score, criteria table, repositories, sites with their origin, interview questions.
+* Green marks a match, red a gap; every mark has a word next to it.
+* **Not built:** radar chart, code snippets on web reports, "Verified by CodeBar" badge (needs candidate consent).
 
 ---
 
 ## 5. Implementation Roadmap for Claude Code
 
-When feeding this specification into Claude Code, execute in the following phased order:
+The order the proof of concept was built in. Still open: the background queue, and an end-to-end run of the agent's
+semantic review.
 
 ### Phase 1: Build the Local Agent Skill & CLI (`codebar-skill`)
 
 1. Initialize TypeScript project with `SKILL.md`, JSON schemas (`baseline`, `report`), and CLI entrypoint.
 2. Implement `extract-baseline.ts` to auto-detect repo rules, TS strictness, linters, and architecture without user input.
-3. Implement `parse-resumes.ts` (using `pdf-parse` + regex/LLM extraction) and `fetch-artifacts.ts` (GitHub API + shallow clone + tutorial filter).
+3. Implement `parse-resumes.ts` (using `unpdf` + regex extraction) and `fetch-artifacts.ts` (GitHub API + shallow clone + tutorial filter).
 4. Implement `run-live-audit.ts` using Playwright + Lighthouse CLI to extract performance, SEO, accessibility, and console errors.
 5. Test end-to-end on the current repository with 2–3 sample candidate profiles.
 
 ### Phase 2: Build the Web Storefront & Sandbox (`codebar-web`)
 
-1. Scaffold Next.js 15 + Tailwind + shadcn/ui app.
+1. Scaffold Next.js 15 + Tailwind app.
 2. Build the `/` Landing Page showcasing the dual workflow (Local Skill vs Web Workspace) and copyable CLI snippets.
 3. Build the Interactive Sandbox API (`/api/sandbox-audit`) powered by GitHub REST API + PageSpeed Insights API (free, zero headless-browser server cost for MVP!).
 4. Build `/report/[id]` to render `codebar.report.json` cleanly with shareable OG meta tags.
