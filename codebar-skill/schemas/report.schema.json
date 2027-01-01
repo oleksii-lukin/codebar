@@ -1,0 +1,545 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebar.dev/schemas/report-v1.json",
+  "title": "CodeBar report",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "baselineFingerprint": {
+      "type": "string"
+    },
+    "reviewMode": {
+      "enum": [
+        "static",
+        "agent-reviewed"
+      ]
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "sourceFile": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "extractedLinks": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "github": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "portfolio": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "deployments": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "github",
+            "portfolio",
+            "deployments"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "sourceFile",
+        "extractedLinks"
+      ]
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "STRONG_HIRE",
+            "MEETS_BAR",
+            "BELOW_BAR",
+            "INSUFFICIENT_EVIDENCE"
+          ]
+        },
+        "overallScore": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "barDelta": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "overallScore",
+        "barDelta",
+        "summary"
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "area": {
+            "enum": [
+              "code",
+              "live"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "pass",
+              "fail",
+              "not_observed"
+            ]
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "actual": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "area",
+          "outcome",
+          "weight",
+          "actual",
+          "expected"
+        ]
+      }
+    },
+    "redFlags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "reviewerInjection",
+              "committedSecret"
+            ]
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "file": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "file",
+                "line"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "citations"
+        ]
+      }
+    },
+    "codeAudit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "analyzedRepos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "isTutorialClone": {
+                "type": "boolean"
+              },
+              "lastCommitDaysAgo": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stars": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "code": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "primaryLanguage": {
+                    "type": "string"
+                  },
+                  "sourceFileCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sourceLines": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "strictTypeScript": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "anyCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "anyLocations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "line"
+                      ]
+                    }
+                  },
+                  "unexplainedSuppressions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "line"
+                      ]
+                    }
+                  },
+                  "testFileCount": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "hasContinuousIntegration": {
+                    "type": "boolean"
+                  },
+                  "dependencies": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "medianComponentLines": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "largestFile": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "lines": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "path",
+                          "lines"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "committedSecrets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "line"
+                      ]
+                    }
+                  },
+                  "reviewerInjections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "line"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "primaryLanguage",
+                  "sourceFileCount",
+                  "sourceLines",
+                  "strictTypeScript",
+                  "anyCount",
+                  "anyLocations",
+                  "unexplainedSuppressions",
+                  "testFileCount",
+                  "hasContinuousIntegration",
+                  "dependencies",
+                  "medianComponentLines",
+                  "largestFile",
+                  "committedSecrets",
+                  "reviewerInjections"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "isTutorialClone",
+              "lastCommitDaysAgo",
+              "stars",
+              "code"
+            ]
+          }
+        },
+        "proofSnippets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "file",
+              "line",
+              "note"
+            ]
+          }
+        }
+      },
+      "required": [
+        "analyzedRepos",
+        "proofSnippets"
+      ]
+    },
+    "liveAudit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "pagespeed",
+              "browser"
+            ]
+          },
+          "httpStatus": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "lighthouse": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "performance": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "accessibility": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "bestPractices": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "seo": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "performance",
+              "accessibility",
+              "bestPractices",
+              "seo"
+            ]
+          },
+          "consoleErrors": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "hasSeoMeta": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "hasMobileOverflow": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "screenshots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "source",
+          "httpStatus",
+          "lighthouse",
+          "consoleErrors",
+          "hasSeoMeta",
+          "hasMobileOverflow",
+          "screenshots",
+          "error"
+        ]
+      }
+    },
+    "interviewQuestions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "$schema",
+    "generatedAt",
+    "baselineFingerprint",
+    "reviewMode",
+    "candidate",
+    "verdict",
+    "checks",
+    "redFlags",
+    "codeAudit",
+    "liveAudit",
+    "interviewQuestions"
+  ]
+}

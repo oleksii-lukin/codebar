@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebar.dev/schemas/baseline-v1.json",
+  "title": "CodeBar baseline",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": "1.0.0"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "primaryLanguage": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "frameworks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "testing": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "stateManagement": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "validation": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "required": [
+        "primaryLanguage",
+        "frameworks",
+        "testing",
+        "stateManagement",
+        "validation"
+      ]
+    },
+    "explicitRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "strictTypeScript": {
+          "type": "boolean"
+        },
+        "maxAnyTolerance": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requiredPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "forbiddenPatterns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "required": [
+        "sources",
+        "strictTypeScript",
+        "maxAnyTolerance",
+        "requiredPatterns",
+        "forbiddenPatterns"
+      ]
+    },
+    "implicitMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "avgComponentLines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "testCoverageTarget": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "errorHandlingStyle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "gitDiscipline": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "avgComponentLines",
+        "testCoverageTarget",
+        "errorHandlingStyle",
+        "gitDiscipline"
+      ]
+    },
+    "productionBar": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minLighthousePerformance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "minLighthouseAccessibility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "requiresResponsiveMobile": {
+          "type": "boolean"
+        },
+        "requiresCleanSeoMeta": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "minLighthousePerformance",
+        "minLighthouseAccessibility",
+        "requiresResponsiveMobile",
+        "requiresCleanSeoMeta"
+      ]
+    },
+    "customReviewerPrompt": {
+      "type": "string",
+      "maxLength": 1000
+    }
+  },
+  "required": [
+    "$schema",
+    "version",
+    "generatedAt",
+    "stack",
+    "explicitRules",
+    "implicitMetrics",
+    "productionBar",
+    "customReviewerPrompt"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebar.dev/schemas/assessment-v1.json",
+  "title": "CodeBar agent assessment",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "outcome": {
+            "enum": [
+              "pass",
+              "fail",
+              "not_observed"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "citation": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "file",
+              "line"
+            ]
+          }
+        },
+        "required": [
+          "rule",
+          "outcome",
+          "note"
+        ]
+      }
+    },
+    "proofSnippets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "file",
+          "line",
+          "note"
+        ]
+      }
+    },
+    "interviewQuestions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 600
+    }
+  },
+  "required": [
+    "rules",
+    "proofSnippets",
+    "interviewQuestions",
+    "summary"
+  ]
+}
