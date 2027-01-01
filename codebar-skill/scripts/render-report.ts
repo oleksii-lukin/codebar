@@ -20,7 +20,7 @@ export function renderReport(report: Report, locale: Locale): string {
     escapeMarkdown(verdict.summary),
     ...section('Red flags', report.redFlags.map((flag) =>
       `- ${messages.redFlags[flag.id]}: ${flag.citations.map((citation) => `\`${escapeMarkdown(citation.file)}:${citation.line}\``).join(', ')}`)),
-    ...section('Bar checks', ['| | Check | Candidate | Bar |', '|---|---|---|---|', ...report.checks.map((check) =>
+    ...section('Criteria checks', ['| | Check | Candidate | Required |', '|---|---|---|---|', ...report.checks.map((check) =>
       `| ${MARKS[check.outcome]} | ${messages.checks[check.id]} | ${escapeMarkdown(check.actual)} | ${escapeMarkdown(check.expected)} |`)]),
     ...section('Repositories', report.codeAudit.analyzedRepos.map((repository) =>
       `- [${escapeMarkdown(repository.name)}](${repository.url}): ${repository.code.sourceLines} lines, last push ${repository.lastCommitDaysAgo} days ago${repository.isTutorialClone ? ', looks like a tutorial' : ''}`)),
@@ -40,7 +40,7 @@ export function renderLeaderboard(reports: Report[], locale: Locale): string {
   return [
     '# Leaderboard',
     '',
-    '| # | Candidate | Verdict | Score | Bar delta | Red flags |',
+    '| # | Candidate | Verdict | Score | Against passing score | Red flags |',
     '|---|---|---|---|---|---|',
     ...ranked.map((report, index) => `| ${index + 1} | ${escapeMarkdown(report.candidate.name)} | ${MESSAGES[locale].verdicts[report.verdict.status]} | ${report.verdict.overallScore ?? '—'} | ${report.verdict.barDelta ?? '—'} | ${report.redFlags.length} |`),
     '',

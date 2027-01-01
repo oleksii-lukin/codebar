@@ -7,7 +7,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ loca
   const { workspace } = DICTIONARIES[locale];
   return (
     <div className="mx-auto max-w-[1328px] px-5 py-10 md:px-14">
-      <h1 className="headline text-6xl md:text-8xl">{workspace.title}</h1>
+      <h1 className="headline text-4xl md:text-5xl">{workspace.title}</h1>
       <p className="mb-8 mt-3 text-xl">{workspace.lede}</p>
       <WorkspaceBoard locale={locale} />
     </div>

@@ -55,6 +55,12 @@
               "items": {
                 "type": "string"
               }
+            },
+            "repositories": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [
@@ -506,6 +512,15 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "foundIn": {
+            "enum": [
+              "given",
+              "resume",
+              "profile",
+              "repository",
+              "readme"
             ]
           }
         },

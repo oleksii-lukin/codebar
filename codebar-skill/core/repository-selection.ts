@@ -10,6 +10,25 @@ export interface RepositorySummary {
   pushedAt: string;
 }
 
+import { analyzeSources } from './source-analysis.ts';
+import type { RepositoryEvidence, SourceFile } from './types.ts';
+
+export function readReadme(files: SourceFile[]): string {
+  return files.find((file) => file.path.toLowerCase() === 'readme.md')?.content ?? '';
+}
+
+export function toRepositoryEvidence(repository: RepositorySummary, files: SourceFile[]): RepositoryEvidence {
+  const code = analyzeSources(files);
+  return {
+    name: repository.name,
+    url: repository.url,
+    isTutorialClone: looksLikeTutorial(repository.name, readReadme(files), code.sourceLines),
+    lastCommitDaysAgo: daysSince(repository.pushedAt),
+    stars: repository.stars,
+    code,
+  };
+}
+
 const TUTORIAL_NAME = /(todo|to-do|weather|calculator|tic-?tac-?toe|counter-app|-clone\b|tutorial|^learn-|-course\b|bootcamp|homework|exercises?)/i;
 const SUBSTANTIAL_LINES = 1500;
 const STARTER_LINES = 300;

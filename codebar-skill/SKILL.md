@@ -32,10 +32,13 @@ Write to the user in their language; pass `--lang en|ru|uk` so reports match.
 
 ## Step 2 — Collect evidence
 
-`$CLI audit <resume.pdf | https://github.com/user> --repo . [--live <url>] [--no-live]`
+`$CLI audit <resume.pdf | https://github.com/user> --repo . [--live <url>]... [--no-live]`
 
-The CLI picks up to two original repositories, shallow-clones them to the system temp directory, measures them
-statically, audits one live deployment and writes `.codebar/results/<slug>.md` with a provisional static verdict.
+One resume or GitHub link is enough. The CLI picks up to three repositories (linked ones first, then the best
+original ones of the profile) and finds up to three live sites in the resume, the repositories' website fields,
+the GitHub profile and the READMEs. `--live` adds an address it cannot find; each site records where it came from,
+so check that a site taken from a resume is the candidate's and not an employer's. It shallow-clones the
+repositories to the system temp directory, measures them statically, audits the sites and writes `.codebar/results/<slug>.md` with a provisional static verdict.
 
 ## Step 3 — Semantic review
 

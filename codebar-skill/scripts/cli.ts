@@ -4,11 +4,11 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
-  buildReport, findLeaks, MESSAGES, type AgentAssessment, type Baseline, type Candidate, type LiveEvidence,
+  buildReport, fetchProfileWebsite, findLeaks, findSites, MESSAGES, parseGitHubUrl, type AgentAssessment, type Baseline, type Candidate, type LiveEvidence,
   type Locale, type RepositoryEvidence, type Report,
 } from '../core/index.ts';
 import { extractBaseline } from './extract-baseline.ts';
-import { fetchArtifacts } from './fetch-artifacts.ts';
+import { fetchArtifacts, readGitHubToken } from './fetch-artifacts.ts';
 import { parseResume } from './parse-resumes.ts';
 import { renderLeaderboard, renderReport } from './render-report.ts';
 import { auditLiveDeployment } from './run-live-audit.ts';
@@ -19,7 +19,7 @@ const USAGE = `codebar <command> [--repo <company repository>] [--lang en|ru|uk]
   baseline                      derive .codebar/baseline.json from the company repository
   check                         validate the baseline and scan it for private data
   audit <resume|github url>...  collect evidence and write reports (static review)
-        [--live <url>] [--no-live] [--name <name>]
+        [--live <url>]... [--no-live] [--name <name>]
   assess <slug> <assessment>    merge an agent's semantic review into a candidate's report
   leaderboard                   rebuild LEADERBOARD.md from all reports`;
 
@@ -28,7 +28,7 @@ const { values, positionals } = parseArgs({
   options: {
     repo: { type: 'string', default: '.' },
     lang: { type: 'string', default: 'en' },
-    live: { type: 'string' },
+    live: { type: 'string', multiple: true },
     'no-live': { type: 'boolean', default: false },
     name: { type: 'string' },
   },
@@ -76,13 +76,21 @@ async function auditCandidate(input: string): Promise<void> {
   const candidate = await readCandidate(input);
   if (values.name) candidate.name = values.name;
   const slug = slugify(candidate.name);
-  const fetched = candidate.extractedLinks.github ? await fetchArtifacts(candidate.extractedLinks.github) : [];
+  const { github, repositories: linked = [] } = candidate.extractedLinks;
+  const githubUrls = [...(github ? [github] : []), ...linked];
+  const fetched = await fetchArtifacts(githubUrls, candidate.sourceFile !== null);
   const repositories: RepositoryEvidence[] = fetched.map((item) => item.evidence);
-  const liveUrl = values.live ?? candidate.extractedLinks.deployments[0] ?? fetched.find((item) => item.homepage)?.homepage
-    ?? candidate.extractedLinks.portfolio;
-  const liveAudit: LiveEvidence[] = liveUrl && !values['no-live']
-    ? [await auditLiveDeployment(liveUrl, join(results, 'screenshots', slug))]
-    : [];
+  const sites = values['no-live'] ? [] : findSites({
+    given: values.live ?? [],
+    links: candidate.extractedLinks,
+    profileWebsite: github ? await fetchProfileWebsite(parseGitHubUrl(github).owner, readGitHubToken()).catch(() => null) : null,
+    repositories: fetched,
+  });
+  const liveAudit: LiveEvidence[] = [];
+  // One at a time: every audit drives its own browser on the same debugging port.
+  for (const [index, { url, foundIn }] of sites.entries()) {
+    liveAudit.push({ ...await auditLiveDeployment(url, join(results, 'screenshots', slug, String(index + 1))), foundIn });
+  }
 
   await mkdir(join(workspace, 'candidates'), { recursive: true });
   await writeJson(join(workspace, 'candidates', `${slug}.evidence.json`), {

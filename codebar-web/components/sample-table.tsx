@@ -1,53 +1,54 @@
 import { MESSAGES } from '@codebar/skill/core/messages';
-import type { Locale } from '@codebar/skill/core/types';
+import type { CheckOutcome, Locale } from '@codebar/skill/core/types';
 import { DICTIONARIES } from '@/lib/i18n';
 
-const SAMPLE_RATINGS = [[5, 3], [4, 1], [5, 0], [5, 4]];
-const DOTS = [1, 2, 3, 4, 5];
+// The same three states a real report has, so the sample promises nothing the product cannot show.
+const OUTCOME_STYLE: Record<CheckOutcome, string> = { pass: 'meets', fail: 'misses', not_observed: '' };
+const SAMPLE_OUTCOMES: [CheckOutcome, CheckOutcome][] = [['pass', 'fail'], ['pass', 'fail'], ['pass', 'fail'], ['pass', 'pass']];
 
-function Rating({ value, label, column }: { value: number; label: string; column: number }) {
+function Outcome({ outcome, label, column }: { outcome: CheckOutcome; label: string; column: number }) {
   return (
-    <span role="img" aria-label={label} className="flex gap-1.5 py-1">
-      {DOTS.map((dot) => (
-        <span
-          key={dot}
-          style={{ '--delay': `${column * 250 + dot * 60}ms` } as React.CSSProperties}
-          className={`size-4 rounded-full border-2 border-ink ${dot <= value ? 'inked bg-ink' : ''}`}
-        />
-      ))}
+    <span className={`flex items-center gap-2.5 whitespace-nowrap ${OUTCOME_STYLE[outcome]}`}>
+      <span
+        aria-hidden
+        style={{ '--delay': `${column * 250}ms` } as React.CSSProperties}
+        className={`size-4 shrink-0 rounded-full border-2 border-current ${outcome === 'pass' ? 'inked bg-current' : ''}`}
+      />
+      {label}
     </span>
   );
 }
 
 export function SampleTable({ locale }: { locale: Locale }) {
-  const { sample } = DICTIONARIES[locale];
+  const { sample, report } = DICTIONARIES[locale];
   const { verdicts } = MESSAGES[locale];
+  const labels: Record<CheckOutcome, string> = { pass: report.pass, fail: report.fail, not_observed: report.unknown };
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={sample.caption}>
       <table className="results min-w-[640px] text-lg">
-        <caption className="pb-2 text-left text-sm font-bold">{sample.caption}</caption>
+        <caption className="pb-2 text-left text-sm font-semibold">{sample.caption}</caption>
         <thead>
           <tr>
             <th scope="col">{sample.criterion}</th>
-            <th scope="col" className="headline whitespace-nowrap bg-highlight text-2xl md:text-4xl">{sample.candidate} A <span className="ml-2 inline-block -rotate-3 bg-stamp px-3 py-1 font-sans text-sm normal-case text-paper">{sample.top}</span></th>
-            <th scope="col" className="headline whitespace-nowrap text-2xl md:text-4xl">{sample.candidate} B</th>
-            <th scope="col" className="headline whitespace-nowrap text-2xl md:text-4xl">{sample.candidate} C</th>
+            {['A', 'B', 'C'].map((letter, column) => (
+              <th key={letter} scope="col" className={`headline whitespace-nowrap text-2xl ${column === 0 ? 'bg-highlight' : ''}`}>{sample.candidate} {letter}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {sample.rows.map((row, index) => (
             <tr key={row}>
-              <th scope="row" className="font-normal">{row}</th>
-              {SAMPLE_RATINGS[index].map((value, column) => (
-                <td key={column} className={column === 0 ? 'bg-highlight' : ''}><Rating value={value} label={sample.rating(value)} column={column} /></td>
+              <th scope="row" className="font-semibold">{row}</th>
+              {SAMPLE_OUTCOMES[index].map((outcome, column) => (
+                <td key={column} className={column === 0 ? 'bg-highlight' : ''}><Outcome outcome={outcome} label={labels[outcome]} column={column} /></td>
               ))}
               {index === 0 ? <td rowSpan={sample.rows.length}>{sample.noCode}</td> : null}
             </tr>
           ))}
-          <tr className="font-bold">
+          <tr className="font-semibold">
             <th scope="row">{sample.verdict}</th>
-            <td className="bg-highlight">{verdicts.MEETS_BAR} · 88</td>
-            <td>{verdicts.BELOW_BAR} · 58</td>
+            <td className="meets bg-highlight">{verdicts.MEETS_BAR}</td>
+            <td className="misses">{verdicts.BELOW_BAR}</td>
             <td>{sample.ask}</td>
           </tr>
         </tbody>

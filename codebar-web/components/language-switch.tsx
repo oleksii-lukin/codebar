@@ -15,7 +15,7 @@ export function LanguageSwitch({ current, label }: { current: Locale; label: str
           href={path.replace(/^\/[a-z]{2}(?=\/|$)/, `/${locale}`)}
           hrefLang={locale}
           aria-current={locale === current ? 'true' : undefined}
-          className={`px-2 uppercase ${locale === current ? 'bg-sheet text-ink' : 'hover:underline'}`}
+          className={`px-2 uppercase ${locale === current ? 'rounded-md bg-ink text-paper' : 'hover:underline'}`}
         >
           {locale}
         </Link>

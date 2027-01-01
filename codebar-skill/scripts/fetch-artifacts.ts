@@ -3,12 +3,12 @@ import { mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  analyzeSources, daysSince, listCandidateRepositories, looksLikeTutorial, parseGitHubUrl,
+  parseGitHubUrl, readReadme, selectRepositories, toRepositoryEvidence,
   type RepositoryEvidence, type RepositorySummary,
 } from '../core/index.ts';
 import { readSourceFiles } from './read-source-files.ts';
 
-const REPOSITORIES_PER_CANDIDATE = 2;
+const REPOSITORIES_PER_CANDIDATE = 3;
 export const CLONE_ROOT = join(tmpdir(), 'codebar-audit');
 
 export function readGitHubToken(): string | undefined {
@@ -39,27 +39,20 @@ export interface FetchedRepository {
   evidence: RepositoryEvidence;
   directory: string;
   homepage: string | null;
+  readme: string;
 }
 
-export async function fetchArtifacts(githubUrl: string): Promise<FetchedRepository[]> {
-  const repositories = await listCandidateRepositories(parseGitHubUrl(githubUrl), REPOSITORIES_PER_CANDIDATE, readGitHubToken());
+export async function fetchArtifacts(githubUrls: string[], isLenient: boolean): Promise<FetchedRepository[]> {
+  const repositories = await selectRepositories(githubUrls, REPOSITORIES_PER_CANDIDATE, readGitHubToken(), isLenient);
   const fetched: FetchedRepository[] = [];
   for (const repository of repositories) {
     const directory = await cloneRepository(repository);
     const files = await readSourceFiles(directory);
-    const code = analyzeSources(files);
-    const readme = files.find((file) => file.path.toLowerCase() === 'readme.md')?.content ?? '';
     fetched.push({
       directory,
       homepage: repository.homepage,
-      evidence: {
-        name: repository.name,
-        url: repository.url,
-        isTutorialClone: looksLikeTutorial(repository.name, readme, code.sourceLines),
-        lastCommitDaysAgo: daysSince(repository.pushedAt),
-        stars: repository.stars,
-        code,
-      },
+      readme: readReadme(files),
+      evidence: toRepositoryEvidence(repository, files),
     });
   }
   return fetched;

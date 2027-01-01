@@ -68,6 +68,37 @@ export async function listCandidateRepositories(target: GitHubTarget, limit: num
   return rankRepositories(repositories.map(toSummary)).slice(0, limit);
 }
 
+/** The "website" field of a GitHub profile. */
+export async function fetchProfileWebsite(owner: string, token?: string): Promise<string | null> {
+  return (await requestJson(`/users/${owner}`, token)).blog || null;
+}
+
+/**
+ * Repositories behind a candidate's links: the ones linked directly, topped up with the best original ones
+ * of each linked profile. With `isLenient` a dead link is skipped, as in an outdated resume.
+ */
+export async function selectRepositories(urls: string[], limit: number, token?: string, isLenient = false): Promise<RepositorySummary[]> {
+  const targets = urls.map(parseGitHubUrl);
+  const profiles = targets.filter((target) => target.repository === null);
+  const owners = new Set(profiles.map((target) => target.owner.toLowerCase()));
+  // Someone else's repository next to a profile link is a reference, not the candidate's work.
+  const linked = targets.filter((target) => target.repository !== null
+    && (owners.size === 0 || owners.has(target.owner.toLowerCase())));
+  const found = new Map<string, RepositorySummary>();
+  for (const target of [...linked, ...profiles]) {
+    if (found.size >= limit) break;
+    try {
+      for (const repository of await listCandidateRepositories(target, limit, token)) {
+        if (found.size < limit) found.set(repository.fullName.toLowerCase(), repository);
+      }
+    } catch (error) {
+      const isDeadLink = error instanceof GitHubError && error.reason === 'not_found';
+      if (!isLenient || !isDeadLink) throw error;
+    }
+  }
+  return [...found.values()];
+}
+
 function sampleEvenly<T>(items: T[], limit: number): T[] {
   if (items.length <= limit) return items;
   return Array.from({ length: limit }, (_, index) => items[Math.floor((index * items.length) / limit)]);

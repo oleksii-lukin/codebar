@@ -60,8 +60,12 @@ export interface Citation {
   line: number;
 }
 
+/** Where a site address came from, so a reader can tell the candidate's own link from a guess. */
+export type SiteOrigin = 'given' | 'resume' | 'profile' | 'repository' | 'readme';
+
 export interface LiveEvidence {
   url: string;
+  foundIn?: SiteOrigin;
   source: 'pagespeed' | 'browser';
   httpStatus: number | null;
   lighthouse: {
@@ -138,6 +142,8 @@ export interface Candidate {
     github: string | null;
     portfolio: string | null;
     deployments: string[];
+    /** Links to particular repositories, as opposed to the profile. */
+    repositories?: string[];
   };
 }
 

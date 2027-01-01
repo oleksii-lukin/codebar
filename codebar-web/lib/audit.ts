@@ -1,16 +1,17 @@
 import { createHash } from 'node:crypto';
 import {
-  analyzeSources, buildReport, daysSince, fetchRepositoryFiles, listCandidateRepositories, looksLikeTutorial,
-  parseGitHubUrl, type Baseline, type LiveEvidence, type Report, type RepositoryEvidence,
+  buildReport, fetchProfileWebsite, fetchRepositoryFiles, findSites, parseGitHubUrl, readReadme, selectRepositories,
+  toRepositoryEvidence, type Baseline, type Candidate, type FoundSite, type LiveEvidence, type Report,
 } from '@codebar/skill/core';
 
+const REPOSITORY_LIMIT = 3;
 const PAGESPEED_ENDPOINT = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
 
 /** PageSpeed fetches the URL from Google's network, so this server never browses a visitor-supplied address. */
-async function measureWithPageSpeed(url: string): Promise<LiveEvidence> {
+async function measureWithPageSpeed({ url, foundIn }: FoundSite): Promise<LiveEvidence> {
   const evidence: LiveEvidence = {
-    url, source: 'pagespeed', httpStatus: null,
+    url, foundIn, source: 'pagespeed', httpStatus: null,
     lighthouse: { performance: null, accessibility: null, bestPractices: null, seo: null },
     consoleErrors: null, hasSeoMeta: null, hasMobileOverflow: null, screenshots: [], error: null,
   };
@@ -36,45 +37,42 @@ async function measureWithPageSpeed(url: string): Promise<LiveEvidence> {
       screenshots: screenshot?.startsWith('data:image/') ? [screenshot] : [],
     };
   } catch {
-    return { ...evidence, error: 'PageSpeed Insights did not answer in time' };
+    return { ...evidence, error: 'PageSpeed Insights: timeout' };
   }
 }
 
-function toWebUrl(input: string | null | undefined): string | null {
-  if (!input || !URL.canParse(input)) return null;
-  const url = new URL(input);
-  return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url.href : null;
+export interface AuditRequest {
+  /** Null to name the candidate after the first GitHub link. */
+  name: string | null;
+  links: Candidate['extractedLinks'];
+  givenSites: string[];
+  /** A resume may hold dead links, which must not fail the whole audit. */
+  isFromResume: boolean;
+  baseline: Baseline;
 }
 
-export async function auditPublicProfile(githubUrl: string, liveUrl: string | undefined, baseline: Baseline): Promise<Report> {
-  const target = parseGitHubUrl(githubUrl);
+export async function auditCandidate({ name, links, givenSites, isFromResume, baseline }: AuditRequest): Promise<Report> {
+  const { github, repositories: linked = [] } = links;
   const token = process.env.GITHUB_TOKEN || undefined;
-  const repositories = await listCandidateRepositories(target, 2, token);
-  const evidence: RepositoryEvidence[] = await Promise.all(repositories.map(async (repository) => {
+  const githubUrls = [...(github ? [github] : []), ...linked];
+  const selected = await selectRepositories(githubUrls, REPOSITORY_LIMIT, token, isFromResume);
+  const repositories = await Promise.all(selected.map(async (repository) => {
     const files = await fetchRepositoryFiles(repository, token);
-    const code = analyzeSources(files);
-    const readme = files.find((file) => file.path.toLowerCase() === 'readme.md')?.content ?? '';
-    return {
-      name: repository.name,
-      url: repository.url,
-      isTutorialClone: looksLikeTutorial(repository.name, readme, code.sourceLines),
-      lastCommitDaysAgo: daysSince(repository.pushedAt),
-      stars: repository.stars,
-      code,
-    };
+    return { homepage: repository.homepage, readme: readReadme(files), evidence: toRepositoryEvidence(repository, files) };
   }));
-  const deployment = toWebUrl(liveUrl) ?? toWebUrl(repositories.find((repository) => repository.homepage)?.homepage);
+  const target = github ? parseGitHubUrl(github) : null;
+  // The profile website is a bonus source: failing to read it must not cost the audit.
+  const profileWebsite = target ? await fetchProfileWebsite(target.owner, token).catch(() => null) : null;
+  const sites = findSites({ given: givenSites, links, profileWebsite, repositories });
+  const linkedName = target && (target.repository ? `${target.owner}/${target.repository}` : target.owner);
 
   const report = buildReport({
     baseline,
     baselineFingerprint: createHash('sha256').update(JSON.stringify(baseline)).digest('hex').slice(0, 12),
-    candidate: {
-      name: target.repository ? `${target.owner}/${target.repository}` : target.owner,
-      sourceFile: null,
-      extractedLinks: { github: `https://github.com/${target.owner}`, portfolio: null, deployments: deployment ? [deployment] : [] },
-    },
-    repositories: evidence,
-    liveAudit: deployment ? [await measureWithPageSpeed(deployment)] : [],
+    // No file name: it often carries personal data and the report is shareable.
+    candidate: { name: name ?? linkedName ?? new URL(sites[0].url).host, sourceFile: null, extractedLinks: links },
+    repositories: repositories.map((repository) => repository.evidence),
+    liveAudit: await Promise.all(sites.map(measureWithPageSpeed)),
   });
   return hideSecretLocations(report);
 }

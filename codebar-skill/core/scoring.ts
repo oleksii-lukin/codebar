@@ -42,7 +42,7 @@ export function evaluateCode(baseline: Baseline, code: CodeEvidence): BarCheck[]
   const checks = [
     buildCheck('language', 'code', code.primaryLanguage === stack.primaryLanguage, code.primaryLanguage, stack.primaryLanguage),
     buildCheck('anyUsage', 'code', isTyped ? anyDensity <= explicitRules.maxAnyTolerance + ANY_SLACK_PER_THOUSAND_LINES : null,
-      `${anyDensity.toFixed(1)} / 1k`, `≤ ${explicitRules.maxAnyTolerance + ANY_SLACK_PER_THOUSAND_LINES} / 1k`),
+      anyDensity.toFixed(1), `≤ ${explicitRules.maxAnyTolerance + ANY_SLACK_PER_THOUSAND_LINES}`),
     buildCheck('suppressions', 'code', code.unexplainedSuppressions.length === 0, code.unexplainedSuppressions.length, 0),
     buildCheck('continuousIntegration', 'code', code.hasContinuousIntegration, code.hasContinuousIntegration ? '✓' : '✗', '✓'),
   ];
@@ -50,13 +50,13 @@ export function evaluateCode(baseline: Baseline, code: CodeEvidence): BarCheck[]
     checks.push(buildCheck('strictTypeScript', 'code', code.strictTypeScript, code.strictTypeScript ? '✓' : '✗', '✓'));
   }
   if (stack.testing.length > 0) {
-    checks.push(buildCheck('tests', 'code', code.testFileCount > 0, code.testFileCount, stack.testing.join(', ')));
+    checks.push(buildCheck('tests', 'code', code.testFileCount > 0, code.testFileCount, '≥ 1'));
   }
   if (stack.frameworks.length > 0) {
     checks.push(buildCheck('frameworks', 'code', intersects(frameworks, stack.frameworks), frameworks.join(', ') || '✗', stack.frameworks.join(', ')));
   }
   if (stack.validation.length > 0) {
-    checks.push(buildCheck('validation', 'code', validation.length > 0, validation.join(', ') || '✗', stack.validation.join(', ')));
+    checks.push(buildCheck('validation', 'code', validation.length > 0, validation.join(', ') || '✗', '✓'));
   }
   const lines = code.medianComponentLines;
   const lineLimit = Math.round(implicitMetrics.avgComponentLines * COMPONENT_SIZE_SLACK);
@@ -68,7 +68,17 @@ function atLeast(actual: number | null, minimum: number): boolean | null {
   return actual === null ? null : actual >= minimum;
 }
 
-export function evaluateLive(baseline: Baseline, live: LiveEvidence): BarCheck[] {
+// An error page says nothing about the candidate's site, so only the HTTP status counts for it.
+function discardErrorPage(live: LiveEvidence): LiveEvidence {
+  if (live.httpStatus === null || live.httpStatus < 400) return live;
+  return {
+    ...live, consoleErrors: null, hasSeoMeta: null, hasMobileOverflow: null,
+    lighthouse: { performance: null, accessibility: null, bestPractices: null, seo: null },
+  };
+}
+
+export function evaluateLive(baseline: Baseline, evidence: LiveEvidence): BarCheck[] {
+  const live = discardErrorPage(evidence);
   const bar = baseline.productionBar;
   const { performance, accessibility } = live.lighthouse;
   const status = live.httpStatus;
@@ -86,6 +96,31 @@ export function evaluateLive(baseline: Baseline, live: LiveEvidence): BarCheck[]
     checks.push(buildCheck('mobileLayout', 'live', fits, fits ? '✓' : '✗', '✓'));
   }
   return checks;
+}
+
+interface Sample {
+  label: string;
+  weight: number;
+  checks: BarCheck[];
+}
+
+/**
+ * One row per criterion over several repositories or sites. It passes only when more than half of the
+ * measured weight passes, and shows every value so a reader can see which one differs.
+ */
+function combineChecks(samples: Sample[]): BarCheck[] {
+  if (samples.length <= 1) return samples[0]?.checks ?? [];
+  return samples[0].checks.map((first) => {
+    const rows = samples.map((sample) => ({ ...sample, check: sample.checks.find((check) => check.id === first.id)! }));
+    const observed = rows.filter((row) => row.check.outcome !== 'not_observed');
+    const total = observed.reduce((sum, row) => sum + row.weight, 0);
+    const passed = observed.filter((row) => row.check.outcome === 'pass').reduce((sum, row) => sum + row.weight, 0);
+    return {
+      ...first,
+      outcome: toOutcome(total === 0 ? null : passed * 2 > total),
+      actual: total === 0 ? '—' : rows.map((row) => `${row.label}: ${row.check.actual}`).join('; '),
+    };
+  });
 }
 
 function passRate(checks: { outcome: CheckOutcome; weight?: number }[]): number | null {
@@ -123,14 +158,19 @@ export interface VerdictInput {
 /** The single place where evidence turns into a score, so the CLI and the web app cannot disagree. */
 export function decideVerdict(input: VerdictInput): { verdict: Omit<Report['verdict'], 'summary'>; checks: BarCheck[]; redFlags: RedFlag[] } {
   const { baseline, repositories, liveAudit, assessment } = input;
-  const primary = repositories.find((repository) => !repository.isTutorialClone);
-  const codeChecks = primary ? evaluateCode(baseline, primary.code) : [];
-  const checks = [...codeChecks, ...(liveAudit[0] ? evaluateLive(baseline, liveAudit[0]) : [])];
+  const original = repositories.filter((repository) => !repository.isTutorialClone);
+  const substantial = original.filter((repository) => repository.code.sourceLines >= MIN_SOURCE_LINES);
+  // A tiny repository is still listed in the table when there is nothing else to show.
+  const measured = substantial.length > 0 ? substantial : original.slice(0, 1);
+  const codeChecks = combineChecks(measured.map((repository) => (
+    { label: repository.name, weight: repository.code.sourceLines, checks: evaluateCode(baseline, repository.code) })));
+  const liveChecks = combineChecks(liveAudit.map((live) => (
+    { label: new URL(live.url).host, weight: 1, checks: evaluateLive(baseline, live) })));
+  const checks = [...codeChecks, ...liveChecks];
   const redFlags = collectRedFlags(repositories);
   const observedCodeChecks = codeChecks.filter((check) => check.outcome !== 'not_observed').length;
   const staticScore = passRate(codeChecks);
-  const hasEvidence = primary !== undefined && primary.code.sourceLines >= MIN_SOURCE_LINES
-    && observedCodeChecks >= MIN_OBSERVED_CODE_CHECKS;
+  const hasEvidence = substantial.length > 0 && observedCodeChecks >= MIN_OBSERVED_CODE_CHECKS;
 
   if (!hasEvidence || staticScore === null) {
     return { verdict: { status: 'INSUFFICIENT_EVIDENCE', overallScore: null, barDelta: null }, checks, redFlags };

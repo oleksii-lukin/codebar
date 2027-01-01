@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
-  analyzeSources, buildReport, extractLinks, findLeaks, GitHubError, parseGitHubUrl, PRESETS,
+  analyzeSources, buildReport, extractLinks, findLeaks, findSites, GitHubError, parseGitHubUrl, PRESETS,
   type RepositoryEvidence, type SourceFile,
 } from '../core/index.ts';
 import { deriveBaseline } from '../scripts/extract-baseline.ts';
@@ -70,7 +70,7 @@ test('flags private data added to a baseline', () => {
 
 test('reads resume links without mistaking technology names or emails for sites', () => {
   const links = extractLinks('Node.js, Next.js. me@mail.dev github.com/sample, https://demo.vercel.app.');
-  assert.deepEqual(links, { github: 'https://github.com/sample', portfolio: null, deployments: ['https://demo.vercel.app'] });
+  assert.deepEqual(links, { github: 'https://github.com/sample', portfolio: null, deployments: ['https://demo.vercel.app'], repositories: [] });
 });
 
 test('accepts only github.com owner and repository URLs', () => {
@@ -101,4 +101,49 @@ test('does not follow symlinks out of a candidate repository and rejects invente
 
 test('keeps candidate text from breaking report markup', () => {
   assert.equal(escapeMarkdown('a|b\n<img>'), 'a\\|b \\<img\\>');
+});
+
+test('keeps every linked repository apart from the profile', () => {
+  const links = extractLinks('https://github.com/sample/one/tree/main github.com/sample github.com/sample/two');
+  assert.equal(links.github, 'https://github.com/sample');
+  assert.deepEqual(links.repositories, ['https://github.com/sample/one', 'https://github.com/sample/two']);
+});
+
+test('finds several sites, names their source and leaves a resume domain for last', () => {
+  const sites = findSites({
+    given: [],
+    links: { github: null, portfolio: 'https://employer.example', deployments: [] },
+    profileWebsite: 'me.example',
+    repositories: [{ homepage: 'https://app.example/', readme: 'Docs: https://docs.tool.example Demo: https://demo.vercel.app' }],
+  });
+  assert.deepEqual(sites.map((site) => [site.foundIn, site.url]), [
+    ['repository', 'https://app.example'], ['profile', 'https://me.example'], ['readme', 'https://demo.vercel.app'],
+  ]);
+});
+
+test('passes a criterion over several repositories only when most of the code meets it', () => {
+  const withoutCi = goodProject.filter((file) => !file.path.startsWith('.github'));
+  const result = buildReport({
+    baseline: PRESETS['strict-fullstack'], baselineFingerprint: 'test', liveAudit: [],
+    repositories: [toRepository(goodProject), { ...toRepository(withoutCi), name: 'second' }],
+    candidate: { name: 'Sample', sourceFile: null, extractedLinks: { github: null, portfolio: null, deployments: [] } },
+  });
+  const ci = result.checks.find((check) => check.id === 'continuousIntegration');
+  assert.equal(ci?.outcome, 'fail');
+  assert.equal(ci?.actual, 'demo: ✓; second: ✗');
+  validateDocument('report', result);
+});
+
+test('judges a site that answers with an error only by its status', () => {
+  const result = buildReport({
+    baseline: PRESETS['strict-fullstack'], baselineFingerprint: 'test', repositories: [toRepository(goodProject)],
+    liveAudit: [{
+      url: 'https://gone.example', source: 'browser', httpStatus: 404,
+      lighthouse: { performance: 100, accessibility: 100, bestPractices: 100, seo: 100 },
+      consoleErrors: 1, hasSeoMeta: false, hasMobileOverflow: false, screenshots: [], error: null,
+    }],
+    candidate: { name: 'Sample', sourceFile: null, extractedLinks: { github: null, portfolio: null, deployments: [] } },
+  });
+  const live = result.checks.filter((check) => check.area === 'live');
+  assert.deepEqual(live.filter((check) => check.outcome !== 'not_observed').map((check) => [check.id, check.outcome]), [['httpHealth', 'fail']]);
 });

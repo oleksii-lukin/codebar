@@ -9,3 +9,4 @@ export * from './github.ts';
 export * from './links.ts';
 export * from './sanitize.ts';
 export * from './report.ts';
+export * from './sites.ts';
